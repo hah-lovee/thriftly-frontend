@@ -1,0 +1,871 @@
+openapi: 3.1.0
+info:
+  title: Store API
+  version: 1.0.0
+  description: |
+    OpenAPI-спецификация, составленная по API-контракту v2.
+    Неутверждённые возможности и открытые вопросы не расширяют контракт.
+servers:
+  - url: http://localhost:8080
+    description: Локальная разработка
+tags:
+  - name: Users
+  - name: Shipments
+  - name: Products
+  - name: Bookings
+
+security:
+  - TelegramDev: []
+  - TelegramMiniApp: []
+
+paths:
+  /api/me:
+    get:
+      tags: [Users]
+      summary: Получить текущего пользователя
+      description: Пользователь автоматически создаётся при первом авторизованном запросе.
+      operationId: getMe
+      responses:
+        '200':
+          description: Текущий пользователь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/shipments:
+    post:
+      tags: [Shipments]
+      summary: Создать завоз
+      description: Только для администратора.
+      operationId: createShipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShipmentRequest'
+      responses:
+        '201':
+          description: Завоз создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/shipments/{id}/products:
+    post:
+      tags: [Products]
+      summary: Добавить товар в завоз
+      description: Только для администратора.
+      operationId: createProductInShipment
+      parameters:
+        - $ref: '#/components/parameters/ShipmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Товар создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Некорректный запрос или товар не прошёл доменную валидацию
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    error:
+                      code: invalid_request
+                      message: Некорректный запрос
+                productInvalid:
+                  value:
+                    error:
+                      code: product_invalid
+                      message: Некорректный товар
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Завоз не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: shipment_not_found
+                  message: Завоз не найден
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/products/{id}/photos:
+    post:
+      tags: [Products]
+      summary: Загрузить фотографию товара
+      description: |
+        Контракт на будущее; загрузка фотографии не входит в первый срез MVP.
+        Допустимые MIME-типы и максимальный размер файла пока не определены.
+        Только для администратора.
+      operationId: uploadProductPhoto
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Фотография загружена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadPhotoResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: product_not_found
+                  message: Товар не найден
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/products:
+    get:
+      tags: [Products]
+      summary: Получить список товаров
+      description: |
+        Стабильная сортировка: дата завоза по убыванию, затем id.
+        Сервер выбирает limit + 1 записей, возвращает не более limit;
+        наличие дополнительной записи определяет hasMore.
+      operationId: listProducts
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Страница товаров
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/products/{id}:
+    get:
+      tags: [Products]
+      summary: Получить товар
+      operationId: getProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Товар
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: product_not_found
+                  message: Товар не найден
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/products/{id}/bookings:
+    post:
+      tags: [Bookings]
+      summary: Создать заявку на бронирование товара
+      description: |
+        Доступно любому авторизованному пользователю, включая администратора.
+        Тело запроса не требуется. Пользователь определяется из контекста авторизации.
+        deadline устанавливается сервером как момент создания плюс настроенный срок брони.
+      operationId: createBooking
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '201':
+          description: Заявка создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: product_not_found
+                  message: Товар не найден
+        '409':
+          description: Товар уже забронирован или продан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                alreadyBooked:
+                  value:
+                    error:
+                      code: product_already_booked
+                      message: Товар уже забронирован
+                alreadySold:
+                  value:
+                    error:
+                      code: product_already_sold
+                      message: Товар уже продан
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/bookings/my:
+    get:
+      tags: [Bookings]
+      summary: Получить свои бронирования
+      description: |
+        Возвращаются настоящие статусы броней, включая rejected, cancelled,
+        expired и fulfilled. Сортировка: deadline по убыванию, затем id.
+      operationId: listMyBookings
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Страница собственных броней
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingListResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/bookings/{id}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Отменить собственную бронь
+      description: |
+        Доступно только автору брони. Отмена допустима из pending и confirmed
+        независимо от времени. Тело запроса не требуется.
+      operationId: cancelBooking
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Бронь отменена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                id: 018f3c2c-1111-7000-8000-000000000002
+                productId: 018f3c2a-7b1e-7c4d-9a2f-3e5b6c7d8e9f
+                status: cancelled
+                deadline: '2026-12-01T14:30:03Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Бронь не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: booking_not_found
+                  message: Бронь не найдена
+        '409':
+          description: Недопустимый переход статуса брони
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: booking_invalid_status_transition
+                  message: Недопустимый переход статуса брони
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/bookings:
+    get:
+      tags: [Bookings]
+      summary: Получить очередь бронирований
+      description: |
+        Только для администратора. Сортировка: deadline по возрастанию
+        (самые срочные первыми), затем id.
+      operationId: listBookings
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: status
+          in: query
+          required: false
+          description: Фильтр по статусу брони.
+          schema:
+            $ref: '#/components/schemas/BookingStatus'
+      responses:
+        '200':
+          description: Страница бронирований с данными пользователя и товара
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBookingListResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/bookings/{id}/confirm:
+    post:
+      tags: [Bookings]
+      summary: Подтвердить бронь
+      description: |
+        Только для администратора. Допустим переход только pending → confirmed.
+        Просроченную заявку подтвердить нельзя. Тело запроса не требуется.
+      operationId: confirmBooking
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Бронь подтверждена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                id: 018f3c2c-1111-7000-8000-000000000002
+                productId: 018f3c2a-7b1e-7c4d-9a2f-3e5b6c7d8e9f
+                status: confirmed
+                deadline: '2026-12-01T14:30:03Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Бронь не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: booking_not_found
+                  message: Бронь не найдена
+        '409':
+          description: Недопустимый переход статуса или дедлайн уже прошёл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidTransition:
+                  value:
+                    error:
+                      code: booking_invalid_status_transition
+                      message: Недопустимый переход статуса брони
+                deadlinePassed:
+                  value:
+                    error:
+                      code: booking_deadline_passed
+                      message: Срок бронирования истёк
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/bookings/{id}/reject:
+    post:
+      tags: [Bookings]
+      summary: Отклонить бронь
+      description: |
+        Только для администратора. Допустим переход только pending → rejected.
+        Просроченную заявку отклонить нельзя. Причина отклонения в MVP не передаётся.
+        Тело запроса не требуется.
+      operationId: rejectBooking
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Бронь отклонена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                id: 018f3c2c-1111-7000-8000-000000000002
+                productId: 018f3c2a-7b1e-7c4d-9a2f-3e5b6c7d8e9f
+                status: rejected
+                deadline: '2026-12-01T14:30:03Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Бронь не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: booking_not_found
+                  message: Бронь не найдена
+        '409':
+          description: Недопустимый переход статуса или дедлайн уже прошёл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidTransition:
+                  value:
+                    error:
+                      code: booking_invalid_status_transition
+                      message: Недопустимый переход статуса брони
+                deadlinePassed:
+                  value:
+                    error:
+                      code: booking_deadline_passed
+                      message: Срок бронирования истёк
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    TelegramDev:
+      type: apiKey
+      in: header
+      name: X-Telegram-ID
+      description: |
+        Режим разработки. Обязательный Telegram ID пользователя.
+        X-Telegram-Username передаётся отдельно как необязательный заголовок.
+    TelegramMiniApp:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        Будущий production-режим. Значение заголовка имеет формат
+        `tma <initData>`. Проверка этого режима пока не реализована.
+
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      description: UUID товара
+      schema:
+        type: string
+        format: uuid
+    ShipmentId:
+      name: id
+      in: path
+      required: true
+      description: UUID завоза
+      schema:
+        type: string
+        format: uuid
+    BookingId:
+      name: id
+      in: path
+      required: true
+      description: UUID брони
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Максимальное количество элементов на странице.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Смещение от начала списка.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+  responses:
+    InvalidRequest:
+      description: Некорректный запрос, JSON или query-параметры
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: invalid_request
+              message: Некорректный запрос
+    Unauthorized:
+      description: Отсутствует или невалиден заголовок авторизации
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: unauthorized
+              message: Требуется авторизация
+    Forbidden:
+      description: Недостаточно прав или операция над чужой бронью
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: forbidden
+              message: Недостаточно прав
+    InternalError:
+      description: Внутренняя ошибка; подробности не раскрываются
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: internal
+              message: Внутренняя ошибка
+
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+      examples:
+        - 018f3c2a-7b1e-7c4d-9a2f-3e5b6c7d8e9f
+
+    DateTime:
+      type: string
+      format: date-time
+      description: RFC 3339 / ISO 8601 timestamp in UTC.
+      examples:
+        - '2026-11-30T14:30:03Z'
+
+    ProductStatus:
+      type: string
+      description: Вычисляемый сервером статус товара.
+      enum: [available, booked, sold]
+
+    BookingStatus:
+      type: string
+      enum: [pending, confirmed, rejected, cancelled, expired, fulfilled]
+
+    Product:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - priceKopecks
+        - production
+        - description
+        - status
+        - photos
+        - shipmentId
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        priceKopecks:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+          description: Цена в копейках, строго больше нуля.
+        production:
+          type: string
+          description: Страна производства; пустая строка допустима.
+        description:
+          type: string
+          description: Описание; пустая строка допустима.
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        photos:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: Пустой массив, если фотографий нет; null не допускается.
+        shipmentId:
+          $ref: '#/components/schemas/UUID'
+      example:
+        id: 018f3c2a-7b1e-7c4d-9a2f-3e5b6c7d8e9f
+        name: Кожаная куртка
+        priceKopecks: 500000
+        production: Италия
+        description: Чёрная кожаная куртка
+        status: available
+        photos:
+          - https://cdn.example.com/p/1.jpg
+        shipmentId: 018f3c2b-0000-7000-8000-000000000001
+
+    CreateProductRequest:
+      type: object
+      additionalProperties: false
+      required: [name, priceKopecks, production, description]
+      properties:
+        name:
+          type: string
+        priceKopecks:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        production:
+          type: string
+        description:
+          type: string
+
+    Shipment:
+      type: object
+      additionalProperties: false
+      required: [id, date]
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        date:
+          $ref: '#/components/schemas/DateTime'
+      example:
+        id: 018f3c2b-0000-7000-8000-000000000001
+        date: '2026-11-30T14:30:03Z'
+
+    CreateShipmentRequest:
+      type: object
+      additionalProperties: false
+      required: [date]
+      properties:
+        date:
+          $ref: '#/components/schemas/DateTime'
+
+    Booking:
+      type: object
+      additionalProperties: false
+      required: [id, productId, status, deadline]
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        productId:
+          $ref: '#/components/schemas/UUID'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        deadline:
+          $ref: '#/components/schemas/DateTime'
+      example:
+        id: 018f3c2c-1111-7000-8000-000000000002
+        productId: 018f3c2a-7b1e-7c4d-9a2f-3e5b6c7d8e9f
+        status: pending
+        deadline: '2026-12-01T14:30:03Z'
+
+    AdminBookingUser:
+      type: object
+      additionalProperties: false
+      required: [id, telegramId, username]
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        telegramId:
+          type: integer
+          format: int64
+        username:
+          type: [string, 'null']
+          description: Единственное поле DTO, в котором допускается null.
+
+    AdminBookingProduct:
+      type: object
+      additionalProperties: false
+      required: [id, name, priceKopecks, status]
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        priceKopecks:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+
+    AdminBooking:
+      type: object
+      additionalProperties: false
+      required: [id, status, deadline, user, product]
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        deadline:
+          $ref: '#/components/schemas/DateTime'
+        user:
+          $ref: '#/components/schemas/AdminBookingUser'
+        product:
+          $ref: '#/components/schemas/AdminBookingProduct'
+
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, telegramId, isAdmin]
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        telegramId:
+          type: integer
+          format: int64
+        isAdmin:
+          type: boolean
+      example:
+        id: 018f3c2d-2222-7000-8000-000000000003
+        telegramId: 123456789
+        isAdmin: false
+
+    UploadPhotoResponse:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+
+    ProductListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        hasMore:
+          type: boolean
+
+    BookingListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+        hasMore:
+          type: boolean
+
+    AdminBookingListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminBooking'
+        hasMore:
+          type: boolean
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Стабильный машиночитаемый код ошибки.
+          enum:
+            - invalid_request
+            - product_invalid
+            - booking_invalid
+            - unauthorized
+            - forbidden
+            - product_not_found
+            - shipment_not_found
+            - booking_not_found
+            - product_already_sold
+            - product_already_booked
+            - product_invalid_status_transition
+            - product_not_sold
+            - booking_invalid_status_transition
+            - booking_not_expired
+            - booking_deadline_passed
+            - internal
+        message:
+          type: string
+          description: Человекочитаемое сообщение на русском языке.
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'
