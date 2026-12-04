@@ -1,111 +1,535 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* Global styles */
+* {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+    Ubuntu, Cantarell, sans-serif;
+  line-height: 1.5;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* Telegram theme variables. Fallbacks are static; the real values are
+   applied dynamically from Telegram themeParams (--tg-theme-*). */
+:root {
+  --tg-theme-bg-color: #ffffff;
+  --tg-theme-text-color: #000000;
+  --tg-theme-hint-color: #999999;
+  --tg-theme-link-color: #2481cc;
+  --tg-theme-button-color: #3390ec;
+  --tg-theme-button-text-color: #ffffff;
+  --tg-theme-secondary-bg-color: #f0f0f0;
+  --tg-theme-accent-text-color: #2481cc;
+  --tg-theme-destructive-text-color: #d14b4b;
+
+  /* Semantic status colors built on theme variables (no hardcoded UI colors). */
+  --status-available-color: var(--tg-theme-accent-text-color);
+  --status-booked-color: var(--tg-theme-hint-color);
+  --status-sold-color: var(--tg-theme-destructive-text-color);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+body {
+  background-color: var(--tg-theme-bg-color);
+  color: var(--tg-theme-text-color);
 }
-h2 {
+
+/* Catalog page */
+.catalog-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 16px;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.catalog-title {
   font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  font-weight: bold;
+  margin: 0 0 16px;
 }
-p {
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+/* Product card */
+.product-card {
+  background-color: var(--tg-theme-secondary-bg-color);
+  color: var(--tg-theme-text-color);
+  border: 1px solid var(--tg-theme-secondary-bg-color);
+  border-radius: 8px;
+  padding: 16px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+}
+
+.product-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  margin-top: 8px;
+  border-radius: 4px;
+  display: block;
+}
+
+.product-name {
+  font-size: 16px;
+  font-weight: bold;
+  margin: 0 0 8px;
+}
+
+.product-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.product-price {
+  font-size: 18px;
+  font-weight: bold;
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.product-production {
+  font-size: 12px;
+  color: var(--tg-theme-hint-color);
+  margin: 0;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
+.product-description {
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+/* Status badge (product and booking statuses) */
+.status-badge {
+  display: inline-block;
   padding: 4px 8px;
-  background: var(--code-bg);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--tg-theme-secondary-bg-color);
+}
+
+.status-badge--available {
+  color: var(--status-available-color);
+}
+
+.status-badge--booked {
+  color: var(--status-booked-color);
+}
+
+.status-badge--sold {
+  color: var(--status-sold-color);
+}
+
+/* Booking statuses */
+.status-badge--pending {
+  color: var(--tg-theme-hint-color);
+}
+
+.status-badge--confirmed {
+  color: var(--tg-theme-accent-text-color);
+}
+
+.status-badge--rejected {
+  color: var(--tg-theme-destructive-text-color);
+}
+
+.status-badge--cancelled {
+  color: var(--tg-theme-hint-color);
+}
+
+.status-badge--expired {
+  color: var(--tg-theme-hint-color);
+}
+
+.status-badge--fulfilled {
+  color: var(--tg-theme-link-color);
+}
+
+/* Load more */
+.load-more-button {
+  background-color: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-text-color);
+  border: none;
+  padding: 12px 24px;
+  border-radius: 6px;
+  font-size: 16px;
+  margin-top: 16px;
+  cursor: pointer;
+  align-self: center;
+}
+
+.load-more-button:hover {
+  opacity: 0.9;
+}
+
+/* Buttons */
+.primary-button {
+  background-color: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-text-color);
+  border: none;
+  padding: 12px 24px;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.secondary-button {
+  background-color: transparent;
+  color: var(--tg-theme-text-color);
+  border: 1px solid var(--tg-theme-hint-color);
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Product page */
+.product-image--main {
+  height: 260px;
+}
+
+.photo-gallery {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-top: 8px;
+  padding-bottom: 4px;
+}
+
+.photo-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.photo-thumb--active {
+  border-color: var(--tg-theme-button-color);
+}
+
+.product-page-name {
+  font-size: 22px;
+  font-weight: bold;
+  margin: 16px 0 4px;
+}
+
+.product-page-price {
+  font-size: 20px;
+  font-weight: bold;
+  margin: 0 0 4px;
+}
+
+/* Bookings */
+.bookings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.booking-card {
+  background-color: var(--tg-theme-secondary-bg-color);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.booking-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.booking-deadline {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+}
+
+.booking-product {
+  margin-top: 8px;
+}
+
+.booking-product-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.booking-product-price {
+  font-size: 15px;
+  margin: 4px 0 0;
+}
+
+.booking-product-missing {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+  margin: 8px 0 0;
+}
+
+.booking-cancel-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.booking-cancel-question {
+  font-size: 14px;
+}
+
+.booking-cancel-confirm .primary-button,
+.booking-cancel-confirm .secondary-button {
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.booking-card .secondary-button {
+  margin-top: 12px;
+}
+
+.booking-success {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: var(--tg-theme-secondary-bg-color);
+  text-align: center;
+}
+
+.booking-success-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.booking-success-deadline {
+  font-size: 14px;
+  color: var(--tg-theme-hint-color);
+  margin: 8px 0 16px;
+}
+
+/* Admin */
+.admin-section {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.admin-section-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.form-label {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--tg-theme-hint-color);
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: inherit;
+  background-color: var(--tg-theme-bg-color);
+  color: var(--tg-theme-text-color);
+}
+
+.form-hint {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+  margin: 0;
+}
+
+.form-hint--error {
+  color: var(--tg-theme-destructive-text-color);
+}
+
+.success-note {
+  font-size: 14px;
+  color: var(--tg-theme-accent-text-color);
+  margin: 0;
+}
+
+.admin-shipment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.admin-shipment-item {
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--tg-theme-hint-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tg-theme-text-color);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.admin-shipment-item--active {
+  border-color: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-color);
+  font-weight: 600;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.filter-chip {
+  padding: 8px 14px;
+  border: 1px solid var(--tg-theme-hint-color);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--tg-theme-hint-color);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filter-chip--active {
+  border-color: var(--tg-theme-button-color);
+  background-color: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-text-color);
+}
+
+.admin-booking-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.admin-booking-actions .primary-button,
+.admin-booking-actions .secondary-button {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.booking-user {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color);
+  margin: 8px 0 0;
+}
+
+/* Loading state */
+.loader-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  color: var(--tg-theme-hint-color);
+}
+
+.loader-wrapper svg {
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Error state */
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  color: var(--tg-theme-destructive-text-color);
+  text-align: center;
+}
+
+/* Empty state */
+.empty-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  color: var(--tg-theme-hint-color);
+  text-align: center;
+}
+
+/* App shell: bottom padding so fixed TabBar doesn't overlap content */
+.app-content {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+/* Tab bar */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background-color: var(--tg-theme-secondary-bg-color);
+  border-top: 1px solid var(--tg-theme-hint-color);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.tab-bar-item {
+  flex: 1;
+  padding: 14px 8px;
+  border: none;
+  background: transparent;
+  color: var(--tg-theme-hint-color);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tab-bar-item--active {
+  color: var(--tg-theme-button-color);
+  font-weight: 600;
 }
