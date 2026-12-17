@@ -1,4 +1,5 @@
 import { ApiError, isErrorCode } from './errors'
+import { restoreInitData } from '../lib/telegram'
 import type {
   AdminBookingListResponse,
   Booking,
@@ -96,32 +97,47 @@ class ApiClient {
   /**
    * Заголовки авторизации.
    *
-   * Рабочий режим — TelegramDev (api/openapi.yaml → securitySchemes.TelegramDev):
-   * обязательный X-Telegram-ID (env VITE_DEV_TELEGRAM_ID, дефолт '12345' для
-   * локального прокси) и необязательный X-Telegram-Username.
+   * Production mode (Telegram Mini App) — securitySchemes.TelegramMiniApp:
+   *   `Authorization: tma <initData>`
+   *   Uses `restoreInitData()` which prefers live Telegram initData
+   *   and falls back to storage-persisted value.
+   *
+   * Dev mode (local browser) — securitySchemes.TelegramDev:
+   *   `X-Telegram-ID` (env VITE_DEV_TELEGRAM_ID, default '12345') and
+   *   optional `X-Telegram-Username`. Activated when:
+   *     - live Telegram initData is empty AND
+   *     - no persisted initData in storage AND
+   *     - VITE_FORCE_DEV_AUTH is not set to 'true'
    */
   private buildAuthHeaders(): Record<string, string> {
     const headers: Record<string, string> = {}
 
-    /* Production mode — TelegramMiniApp (securitySchemes.TelegramMiniApp):
-       `Authorization: tma <initData>`. Включить ПОСЛЕ того, как бэкенд
-       реализует проверку этого режима. Типизированный источник initData
-       готов (src/lib/telegram.ts → getInitData()); точка включения:
+    // VITE_FORCE_DEV_AUTH: override production mode with dev headers
+    const forceDev = import.meta.env.VITE_FORCE_DEV_AUTH === 'true'
+    if (forceDev) {
+      headers['X-Telegram-ID'] =
+        import.meta.env.VITE_DEV_TELEGRAM_ID ?? DEFAULT_DEV_TELEGRAM_ID
+      const username = import.meta.env.VITE_DEV_TELEGRAM_USERNAME
+      if (username !== undefined && username !== '') {
+        headers['X-Telegram-Username'] = username
+      }
+      return headers
+    }
 
-       const initData = getInitData()
-       if (initData !== '') {
-         headers.Authorization = `tma ${initData}`
-       }
-    */
+    const initData = restoreInitData()
+    if (initData !== '') {
+      // Production Telegram mode — only Authorization header
+      headers['Authorization'] = `tma ${initData}`
+      return headers
+    }
 
+    // Dev / browser fallback — X-Telegram-ID
     headers['X-Telegram-ID'] =
       import.meta.env.VITE_DEV_TELEGRAM_ID ?? DEFAULT_DEV_TELEGRAM_ID
-
     const username = import.meta.env.VITE_DEV_TELEGRAM_USERNAME
     if (username !== undefined && username !== '') {
       headers['X-Telegram-Username'] = username
     }
-
     return headers
   }
 

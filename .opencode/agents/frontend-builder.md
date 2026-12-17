@@ -3,7 +3,7 @@ description: 'Реализует согласованный frontend-план в
   состояние, интеграцию с существующим API. Не меняет API-контракт и сгенерированные
   типы.'
 mode: subagent
-model: dahl/glm-5-3-flash
+model: dahl/minimax-m2-7
 steps: 50
 permissions:
 - action: '*'

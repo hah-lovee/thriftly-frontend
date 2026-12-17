@@ -1,6 +1,7 @@
 /* Typed access to the Telegram WebApp SDK. No `any`. */
 
 import type { TelegramEventType, TelegramThemeParams, TelegramWebApp } from '../types/telegram'
+import { saveInitData, loadInitData } from './storage'
 
 function getWebApp(): TelegramWebApp | undefined {
   if (typeof window === 'undefined') {
@@ -17,6 +18,20 @@ export function isTelegramAvailable(): boolean {
 /** Raw initData string from Telegram; empty when unavailable (e.g. dev browser). */
 export function getInitData(): string {
   return getWebApp()?.initData ?? ''
+}
+
+/**
+ * Restores initData, preferring live Telegram data and falling back to storage.
+ * In production (Telegram): returns live `getInitData()`, saves it to storage.
+ * In dev browser: falls back to storage so requests still carry valid auth.
+ */
+export function restoreInitData(): string {
+  const live = getInitData()
+  if (live !== '') {
+    saveInitData(live)
+    return live
+  }
+  return loadInitData() ?? ''
 }
 
 /** Сообщает Telegram, что приложение готово к отрисовке. */

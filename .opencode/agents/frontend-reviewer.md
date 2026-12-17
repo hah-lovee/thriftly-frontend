@@ -3,7 +3,7 @@ description: 'Независимо проверяет изменения fronten
   соответствие плану, API-контракту, типам, UX-состояниям и качество кода. Только
   read-only, ничего не исправляет.'
 mode: subagent
-model: dahl/glm-5-3-flash
+model: dahl/minimax-m2-7
 steps: 35
 permissions:
 - action: '*'

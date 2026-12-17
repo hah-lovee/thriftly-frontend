@@ -2,7 +2,7 @@
 description: Изучает frontend-задачу Thriftly, исследует кодовую базу и готовит конкретный
   пошаговый план реализации. Не изменяет файлы.
 mode: subagent
-model: dahl/glm-5-3-flash
+model: dahl/minimax-m2-7
 steps: 30
 permissions:
 - action: '*'
