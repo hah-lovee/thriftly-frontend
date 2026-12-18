@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { mapErrorToMessage } from '../../api/errors'
-import type { Shipment } from '../../api/types'
+import type { Product, Shipment } from '../../api/types'
+import { PhotoUpload } from '../../components/PhotoUpload'
 import { ErrorDisplay } from '../../components/ErrorDisplay'
 import { SessionLimitationNote } from '../../components/SessionLimitationNote'
 import { useCreateProduct } from '../../hooks/useCreateProduct'
 import { useCreateShipment } from '../../hooks/useCreateShipment'
+import { useUploadPhoto } from '../../hooks/useUploadPhoto'
 import { formatDateTime } from '../../lib/datetime'
 
 export function AdminShipments() {
@@ -34,11 +36,19 @@ export function AdminShipments() {
   const [production, setProduction] = useState('')
   const [description, setDescription] = useState('')
   const [formValidationError, setFormValidationError] = useState<string | null>(null)
-  const [createdProductName, setCreatedProductName] = useState<string | null>(null)
+  const [createdProduct, setCreatedProduct] = useState<Product | null>(null)
+  const [productPhotoUrl, setProductPhotoUrl] = useState<string | null>(null)
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null)
+
+  const {
+    status: photoStatus,
+    error: photoError,
+    execute: executeUpload,
+  } = useUploadPhoto()
 
   const handleSelectShipment = (id: string) => {
     setCurrentShipmentId(id)
-    setCreatedProductName(null)
+    setCreatedProduct(null)
     setFormValidationError(null)
   }
 
@@ -54,7 +64,7 @@ export function AdminShipments() {
       if (created !== null) {
         setSessionShipments((prev) => [...prev, created])
         setCurrentShipmentId(created.id)
-        setCreatedProductName(null)
+        setCreatedProduct(null)
       }
     })()
   }
@@ -88,7 +98,9 @@ export function AdminShipments() {
         description: description.trim(),
       })
       if (created !== null) {
-        setCreatedProductName(created.name)
+        setCreatedProduct(created)
+        setProductPhotoUrl(null)
+        setSelectedPhotoFile(null)
         setName('')
         setPriceInput('')
         setProduction('')
@@ -220,10 +232,42 @@ export function AdminShipments() {
           {productError !== null && (
             <ErrorDisplay message={mapErrorToMessage(productError)} />
           )}
-          {createdProductName !== null && (
+          {createdProduct !== null && (
             <p className="success-note">
-              Товар добавлен: {createdProductName}. Он появится в каталоге.
+              Товар добавлен: {createdProduct.name}. Он появится в каталоге.
             </p>
+          )}
+          {createdProduct !== null && (
+            <div className="admin-section">
+              <h3 className="admin-section-title">Фото товара</h3>
+              <PhotoUpload
+                currentUrl={productPhotoUrl}
+                selectedFile={selectedPhotoFile}
+                uploading={photoStatus === 'uploading'}
+                errorMessage={
+                  photoStatus === 'error' ? mapErrorToMessage(photoError) : null
+                }
+                onFileSelected={setSelectedPhotoFile}
+                onRetry={() => {
+                  if (createdProduct !== null && selectedPhotoFile !== null) {
+                    void executeUpload(createdProduct.id, selectedPhotoFile).then(
+                      (url) => {
+                        if (url !== null) {
+                          setProductPhotoUrl(url)
+                        }
+                      },
+                    )
+                  }
+                }}
+                onClear={() => {
+                  setSelectedPhotoFile(null)
+                  setProductPhotoUrl(null)
+                }}
+              />
+              {photoStatus === 'success' && (
+                <p className="success-note">Фото загружено</p>
+              )}
+            </div>
           )}
 
           <button

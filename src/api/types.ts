@@ -14,6 +14,7 @@ export type Shipment = Schemas['Shipment']
 export type User = Schemas['User']
 export type CreateShipmentRequest = Schemas['CreateShipmentRequest']
 export type CreateProductRequest = Schemas['CreateProductRequest']
+export type UploadPhotoResponse = Schemas['UploadPhotoResponse']
 
 export type ProductStatus = Schemas['ProductStatus']
 export type BookingStatus = Schemas['BookingStatus']

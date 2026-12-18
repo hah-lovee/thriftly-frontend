@@ -11,6 +11,7 @@ import type {
   Product,
   ProductListResponse,
   Shipment,
+  UploadPhotoResponse,
   User,
 } from './types'
 
@@ -246,6 +247,47 @@ class ApiClient {
       `/api/shipments/${encodeURIComponent(shipmentId)}/products`,
       { method: 'POST', body, signal },
     )
+  }
+
+  private async uploadFormData(
+    path: string,
+    formData: FormData,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    let response: Response
+    try {
+      response = await fetch(this.buildUrl(path), {
+        method: 'POST',
+        headers: this.buildAuthHeaders(),
+        body: formData,
+        signal,
+      })
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw error
+      }
+      throw new ApiError('unknown', 0, NETWORK_ERROR_MESSAGE)
+    }
+
+    if (!response.ok) {
+      throw await this.toApiError(response)
+    }
+
+    return await response.json()
+  }
+
+  async uploadProductPhoto(
+    productId: string,
+    file: File,
+    signal?: AbortSignal,
+  ): Promise<UploadPhotoResponse> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.uploadFormData(
+      `/api/products/${encodeURIComponent(productId)}/photos`,
+      formData,
+      signal,
+    ) as Promise<UploadPhotoResponse>
   }
 }
 
